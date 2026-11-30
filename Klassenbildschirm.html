@@ -1088,8 +1088,8 @@ reg('move',{title:'Bewegung',label:'Bewegung',icon:'move',color:['#A8E6E0','#0d9
  const stopT=()=>{clearInterval(tint);tint=null;tleft=0};
  function render(){
   stopT();clearTimeout(spinT);busy=false;sspT.forEach(clearTimeout);sspT=[];
-  const tabs=h('div',{class:'chips'},[['act','⚡ Aktivierend'],['rel','🌿 Entspannend'],['ssp','✊ Spiel']].map(t=>h('button',{class:'chip'+(d.tab===t[0]?' on':''),onclick:()=>{d.tab=t[0];d.pick=false;d.edit=false;d.cur=null;save();render()}},t[1])));
-  if(d.tab==='ssp'){b.replaceChildren(tabs,sspView());return}
+  const tabs=h('div',{class:'chips'},[['act','⚡ Aktivierend'],['rel','🌿 Entspannend']].map(t=>h('button',{class:'chip'+(d.tab===t[0]?' on':''),onclick:()=>{d.tab=t[0];d.pick=false;d.edit=false;d.cur=null;save();render()}},t[1])));
+  if(d.tab!=='act'&&d.tab!=='rel')d.tab='act';
   if(d.edit){b.replaceChildren(tabs,editView());return}
   b.replaceChildren(tabs,wheelView());
  }
@@ -1114,13 +1114,18 @@ reg('move',{title:'Bewegung',label:'Bewegung',icon:'move',color:['#A8E6E0','#0d9
   disc.append(wheelSvg(pool));
   const ptr=h('div',{style:'position:absolute;top:-6px;left:50%;margin-left:-12px;width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-top:22px solid var(--fg);filter:drop-shadow(0 2px 2px rgba(0,0,0,.3));z-index:2'});
   wrap.append(disc,ptr);
-  const info=h('div',{class:'hint',style:'text-align:center'},pool.length?(d.noRep?`${pool.length-avail.length} von ${pool.length} gezogen`:`${pool.length} Übungen im Rad`):'Keine Übung aktiv. Aktiviere Übungen unter „Bearbeiten“.');
-  const spin=h('button',{class:'btn grow',onclick:()=>{
+  const info=h('div',{class:'hint',style:'text-align:center'},pool.length?(d.noRep?`Tippe aufs Rad oder auf „Drehen“ · ${pool.length-avail.length} von ${pool.length} gezogen`:`${pool.length} Übungen im Rad`):'Keine Übung aktiv. Aktiviere Übungen unter „Bearbeiten“.');
+  const doSpin=()=>{
    if(busy)return;let p=avail;if(!p.length){if(!pool.length)return;d.drawn[d.tab]=[];p=pool}
    const win=p[Math.floor(Math.random()*p.length)],k=pool.indexOf(win),seg=360/pool.length,jit=(Math.random()-.5)*seg*.6;
-   const target=((360-((k+.5)*seg+jit))%360+360)%360,cur=((rot%360)+360)%360;
-   rot=rot+360*5+((target-cur+360)%360);busy=true;disc.style.transform='rotate('+rot+'deg)';
-   spinT=setTimeout(()=>{busy=false;d.cur=win.id;d.drawn[d.tab].push(win.id);d.pick=false;beep(1000,.12);save();render()},3500)}},ic('random',18),'Drehen');
+   const target=((360-((k+.5)*seg+jit))%360+360)%360,cur=((rot%360)+360)%360,from=rot;
+   rot=rot+360*5+((target-cur+360)%360);busy=true;
+   disc.style.transition='none';disc.style.transform='rotate('+rot+'deg)';
+   try{disc.animate([{transform:'rotate('+from+'deg)'},{transform:'rotate('+rot+'deg)'}],{duration:3400,easing:'cubic-bezier(.12,.7,.15,1)'})}catch(e){}
+   d.cur=null;
+   spinT=setTimeout(()=>{busy=false;d.cur=win.id;d.drawn[d.tab].push(win.id);d.pick=false;beep(1000,.12);save();render()},3500)};
+  wrap.style.cursor='pointer';wrap.addEventListener('click',doSpin);
+  const spin=h('button',{class:'btn grow',onclick:doSpin},ic('random',18),'Drehen');
   const choose=h('button',{class:'btn ghost',onclick:()=>{d.pick=!d.pick;render()}},d.pick?'Liste schließen':'Wählen');
   const edit=h('button',{class:'btn ghost',onclick:()=>{d.edit=true;d.editId=null;d.cur=null;render()}},'Bearbeiten');
   const nr=h('label',{class:'row hint',style:'gap:6px;justify-content:center'},h('input',{type:'checkbox',checked:d.noRep,onchange:e=>{d.noRep=e.target.checked;save();render()}}),'nicht erneut ziehen',h('button',{class:'chip',style:'margin-left:6px',onclick:e=>{e.preventDefault();d.drawn[d.tab]=[];save();render()}},'zurücksetzen'));
@@ -1135,7 +1140,6 @@ reg('move',{title:'Bewegung',label:'Bewegung',icon:'move',color:['#A8E6E0','#0d9
   const c=h('div',{style:'background:var(--soft);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px'});
   c.append(h('div',{style:'font-weight:800;font-size:clamp(20px,4.6vw,30px);line-height:1.15;text-align:center'},(it.e||'')+' '+it.t));
   c.append(h('div',{style:'white-space:pre-line;font-size:clamp(14px,2.6vw,18px);line-height:1.45;font-weight:600;'+TXT},it.a||''));
-  if(it.g==='ssp'||it.game)c.append(h('button',{class:'btn',onclick:()=>{d.tab='ssp';save();render()}},'Spiel öffnen'));
   if(it.v&&it.v.length){const vb=h('div',{style:'display:flex;flex-direction:column;gap:4px'},h('div',{class:'lbl-s',style:'font-weight:800'},'Varianten'));it.v.forEach(x=>vb.append(h('div',{style:'font-size:clamp(13px,2.4vw,16px);line-height:1.4;'+TXT},'• '+x)));c.append(vb)}
   if(it.s>0){
    const disp=h('div',{style:'font-weight:800;font-size:clamp(28px,8vw,54px);text-align:center;font-variant-numeric:tabular-nums'},fmtT(it.s));
@@ -1172,38 +1176,8 @@ reg('move',{title:'Bewegung',label:'Bewegung',icon:'move',color:['#A8E6E0','#0d9
   root.append(h('div',{class:'row'},h('button',{class:'btn ghost',onclick:()=>{if(confirm('Alle Übungen dieses Reiters auf den Standard zurücksetzen? Eigene Änderungen gehen verloren.')){d.list[d.tab]=JSON.parse(JSON.stringify(BW_DEF[d.tab]));d.drawn[d.tab]=[];d.editId=null;save();render()}}},'Standard wiederherstellen')));
   return root;
  }
- /* ---------- Spiel: Schere, Stein, Papier in Bewegung ---------- */
- const SYM={stein:{e:'✊',n:'Stein',p:'Geh in die Hocke und mach die Hände zu Fäusten vor der Brust.',beats:'schere'},schere:{e:'✌️',n:'Schere',p:'Stell die Beine weit auseinander und kreuze die Arme über dem Kopf.',beats:'papier'},papier:{e:'✋',n:'Papier',p:'Steh gerade und breite die Arme weit aus.',beats:'stein'}};
- const BEATEN_BY={stein:'papier',schere:'stein',papier:'schere'};
- function sspView(){
-  const g=d.ssp=d.ssp||{mode:'klasse',tempo:600,round:0,res:null};
-  const root=h('div',{style:'display:flex;flex-direction:column;gap:10px'});
-  const rules=h('div',{style:'background:var(--soft);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:6px'},h('div',{style:'font-weight:800'},'Die drei Posen'));
-  Object.keys(SYM).forEach(k=>rules.append(h('div',{style:'font-size:clamp(13px,2.5vw,16px);font-weight:600;line-height:1.35'},h('b',{},SYM[k].e+' '+SYM[k].n+': '),SYM[k].p)));
-  rules.append(h('div',{class:'hint'},'Schere schlägt Papier, Stein schlägt Schere, Papier schlägt Stein.'));
-  const big=h('div',{style:'min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;background:var(--soft);border-radius:16px;padding:10px'});
-  const bigT=h('div',{style:'font-size:clamp(56px,16vw,110px);line-height:1'}, g.res?SYM[g.res].e:'🙌'),bigS=h('div',{style:'font-weight:800;font-size:clamp(16px,4vw,26px)'},g.res?`Bildschirm: ${SYM[g.res].n}`:'Bereit?');
-  const bigH=h('div',{style:'font-weight:600;font-size:clamp(13px,2.5vw,17px)'},g.res?`Gewonnen haben alle mit ${SYM[BEATEN_BY[g.res]].n} ${SYM[BEATEN_BY[g.res]].e}.`:'Alle stehen. Gleich geht es los.');
-  big.append(bigT,bigS,bigH);
-  const modes={klasse:['Klasse gegen Bildschirm','Wer verliert oder unentschieden spielt, macht die Verlierer-Aufgabe.'],elim:['Eliminierung','Wer verliert, setzt sich. Wer am Ende steht, gewinnt.'],paare:['Paare','Zu zweit: Verlierer macht 5 Hampelmänner. Der Bildschirm zählt den Rhythmus.'],teams:['Zwei Teams','Teams stehen sich gegenüber, das Team mit mehr Gewinnern bekommt einen Punkt.']};
-  const mc=h('div',{class:'chips'},Object.keys(modes).map(k=>h('button',{class:'chip'+(g.mode===k?' on':''),onclick:()=>{g.mode=k;g.res=null;save();render()}},modes[k][0])));
-  const tc=h('div',{class:'chips'},[[800,'langsam'],[600,'normal'],[400,'schnell']].map(t=>h('button',{class:'chip'+(g.tempo===t[0]?' on':''),onclick:()=>{g.tempo=t[0];save();render()}},t[1])));
-  const loser=h('div',{style:'font-weight:700;font-size:clamp(14px,2.8vw,18px);line-height:1.4;text-align:center;white-space:pre-line'},'');
-  const rhythm=()=>{
-   if(busy)return;busy=true;audio();g.res=null;g.round=(g.round||0)+1;loser.textContent='';bigH.textContent='Zeigt eure Pose auf „Jetzt!“';
-   const words=['Schere …','Stein …','Papier …','JETZT!'];
-   words.forEach((wd,i)=>sspT.push(setTimeout(()=>{bigT.textContent=i<3?'🥁':'🎯';bigS.textContent=wd;beep(i<3?500:900,.12)},i*g.tempo)));
-   sspT.push(setTimeout(()=>{const k=['stein','schere','papier'][Math.floor(Math.random()*3)];g.res=k;busy=false;bigT.textContent=SYM[k].e;bigS.textContent='Bildschirm: '+SYM[k].n;bigH.textContent=`Gewonnen haben alle mit ${SYM[BEATEN_BY[k]].n} ${SYM[BEATEN_BY[k]].e}.`;beep(660,.2,2);save();info.textContent='Runde '+g.round},words.length*g.tempo+250));
-  };
-  const info=h('div',{class:'hint',style:'text-align:center'},g.round?'Runde '+g.round:modes[g.mode][1]);
-  const go=h('button',{class:'btn grow',onclick:rhythm},ic('play',18),'Runde starten');
-  const lb=h('button',{class:'btn ghost',onclick:()=>{const p=(d.list.act||[]).filter(x=>x.on&&!x.game&&x.s>0&&x.s<=90);if(!p.length){loser.textContent='Keine passende Übung aktiv.';return}const it=p[Math.floor(Math.random()*p.length)];loser.textContent='Verlierer-Aufgabe: '+it.e+' '+it.t+' (kurz)';beep(700,.15)}},'Verlierer-Aufgabe');
-  const reset=h('button',{class:'btn ghost',onclick:()=>{g.round=0;g.res=null;save();render()}},'Neu');
-  root.append(rules,mc,h('div',{class:'hint',style:'text-align:center'},modes[g.mode][1]),tc,big,h('div',{class:'row'},go,lb,reset),info,loser,h('button',{class:'btn ghost',onclick:()=>window.open(BW_URL,'_blank','noopener')},'Mehr bei Schule bewegt ↗'));
-  return root;
- }
  render();
- return()=>{stopT();clearTimeout(spinT);sspT.forEach(clearTimeout)}}});
+ return()=>{stopT();clearTimeout(spinT)}}});
 
 const TILE={move:'#A8E6E0',stars:'#F9E7A0',doc:'#A8E6E0',cover:'#A9D6F5',bgpick:'#E2D5F5',klassen:'#A8E6E0',groups:'#A9D6F5',noise:'#B8E6D0',text:'#F5BFD2',clock:'#C9B8F5',timer:'#FFCBA4',random:'#E2D5F5',traffic:'#F9E7A0',phase:'#A8E6E0',seats:'#F5BFD2',dice:'#FFCBA4',stopwatch:'#A9D6F5',quiet:'#B8E6D0',note:'#F9E7A0',checklist:'#B8E6D0',goal:'#C9B8F5'};
 Object.keys(TILE).forEach(k=>{REG[k].pastel=TILE[k];REG[k].color=[TILE[k],`color-mix(in srgb,${TILE[k]} 50%,#fff)`]});
